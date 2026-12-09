@@ -2,7 +2,7 @@ import {AudioEngine} from "../dashboard/audio.js";
 import {DarkTrack} from "../dashboard/dark-track.js";
 import {Classifier, preset} from "../dashboard/model.js";
 
-import {addEffects} from "../dashboard/effects.js";
+import {addEffects, EFFECT_DEFAULTS} from "../dashboard/effects.js";
 let effects;
 const el = id => document.getElementById(id);
 const audio = new AudioEngine();
@@ -61,7 +61,8 @@ el("play").onclick = async () => {
     audio.stop();
     settings = preset(el("preset").value);
     effects ??= addEffects(audio);
-    settings.effects.enabled = el("effects").checked;
+    settings.effects ??= {...EFFECT_DEFAULTS};
+    settings.effects.enabled = el("effects")?.checked ?? true;
     effects.configure(settings.effects); effects.steer(settings.bpm);
     audio.volume(settings.master);
     classifier.reset();
@@ -79,7 +80,7 @@ el("play").onclick = async () => {
     el("status").textContent = "Audio could not start. Check your browser’s audio settings and try again.";
   } finally { starting = false; }
 };
-el("effects").onchange = () => { settings.effects.enabled = el("effects").checked; effects?.configure(settings.effects); };
+if (el("effects")) el("effects").onchange = () => { settings.effects ??= {...EFFECT_DEFAULTS}; settings.effects.enabled = el("effects").checked; effects?.configure(settings.effects); };
 window.addEventListener("pagehide", () => finish(false));
 try {
   const response = await fetch(new URL("./seed/session.json", import.meta.url));

@@ -9,7 +9,8 @@
     "dev:agents": "SESSION_SCORE_SOURCE=turbella node dashboard/server.mjs",
     "test": "node --test dashboard/*.test.mjs",
     "package:mac": "npm ci --prefix desktop && node desktop/build.mjs",
-    "release:mac": "npm ci --prefix desktop && node desktop/build.mjs --notarize"
+    "release:mac": "npm ci --prefix desktop && node desktop/build.mjs --notarize",
+    "build:demo": "node demo/build.mjs"
   },
   "engines": {
     "node": ">=22"
