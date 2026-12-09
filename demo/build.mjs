@@ -15,4 +15,7 @@ await mkdir(new URL(path + "seed/", root), {recursive: true});
 for (const [file, contents] of files) await writeFile(new URL(path + file, root), contents);
 const index = new URL("demo/index.html", root);
 await writeFile(index, (await readFile(index, "utf8")).replace(/src="\.\/(?:assets\/[a-f0-9]+\/)?player\.js"/, `src="./assets/${version}/player.js"`));
+await writeFile(index, (await readFile(index, "utf8")).replace(/href="\.\/explorer\.html(?:\?v=[a-f0-9]+)?"/g, `href="./explorer.html?v=${version}"`));
+const explorer = new URL("demo/explorer.html", root);
+await writeFile(explorer, (await readFile(explorer, "utf8")).replace(/href="\.\/(?:\?v=[a-f0-9]+)?"/g, `href="./?v=${version}"`));
 console.log(`Demo runtime: ${version}`);
