@@ -4,7 +4,7 @@
 
 [Try the browser demo](https://ompatnaik.com/projects/session-score/demo/) · [Session Score website and Mac downloads](https://ompatnaik.com/projects/session-score/) · [Listen to the 22-second Electronic sketch from the original prototype](https://raw.githubusercontent.com/OmTheLast/Session-Score/main/electronic.mp3)
 
-Runs as a Mac app with local Codex session logs. The app includes its runtime and reads the logs directly. Prompts and tool output stay out of the dashboard feed.
+Runs locally on Mac or in the browser. The Mac beta download follows Codex; the latest source also follows agents through Turbella. Prompts and tool output stay out of the dashboard feed.
 
 Built by Om Patnaik in November 2026. [Mac beta v0.2.0-beta.1](https://github.com/OmTheLast/Session-Score/releases/tag/v0.2.0-beta.1)
 
@@ -23,7 +23,7 @@ Move the extracted **Session Score** app to Applications and open it. Turn on **
 
 The app saves its own settings. To bring over a browser preset, use **Export settings** in the dashboard, then **Import settings** in the app. The local build is ad-hoc signed. Apple has not notarized it for distribution.
 
-To explore the controls before installing, download the listener guide and open it in your browser. Its screenshots show a sample session. [Download the listener guide](https://github.com/OmTheLast/Session-Score/raw/refs/heads/main/guide/index.html)
+To explore the controls before installing, download the listener guide and open it in your browser. Its screenshots show a sample session. The website demo also uses fictional events; it cannot read your agents. [Download the listener guide](https://github.com/OmTheLast/Session-Score/raw/refs/heads/main/guide/index.html)
 
 ## Why
 
@@ -38,13 +38,13 @@ turbella start         # in the Turbella checkout, once
 npm run dev:agents     # Session Score plays every agent Turbella sees
 ```
 
-Claude Code and Codex tool names map to the same read, search, edit and command parts. Turbella sends names, statuses and hashes only, so prompts and tool output never reach the score. The Mac app still reads Codex logs directly.
+Claude Code and Codex tool names map to the same read, search, edit and command parts. Turbella sends names, statuses and hashes only, so prompts and tool output never reach the score. In the latest source build of the Mac app or dashboard, choose **Activity source → All agents through Turbella**, then enable **Link all agents**. Choose **Codex logs** to read Codex directly. Feed loss pauses the music; reconnecting waits for fresh work. The existing v0.2.0-beta.1 download does not include these changes.
 
 ## Choose what an action sounds like
 
 Pick Classical, Electronic or Hyperpop. Under **Make the rules**, try assigning keys to file reads and a drum groove to commands. Each part enters on the next bar, so events that happen at irregular times share a beat. You can set each part to last one, two, four or eight bars.
 
-Under **Shape the arrangement**, hold one bass melody or rotate through ten. The mixer controls how much of each part you hear. Use **Export settings** to save a preset or share it with another listener.
+Under **Shape the arrangement**, hold one bass melody or rotate through ten. The mixer controls how much of each part you hear. Under **Mix effects**, switch effects on or off and adjust reverb, echo, activity brightness and kick ducking. Use **Export settings** to save a preset or share it with another listener.
 
 ## Notes from building it
 
@@ -70,11 +70,12 @@ The tests follow sample session logs through the local HTTP server, including ov
 
 ```sh
 uv run --with playwright python desktop/smoke.py "dist/Session Score-darwin-arm64/Session Score.app"
+uv run --with playwright python desktop/turbella-smoke.py "dist/Session Score-darwin-arm64/Session Score.app"
 ```
 
 ## Credits and license
 
-[Turbella](https://github.com/NakliTechie/turbella) provides the optional visualizer. Session Score uses the browser’s Web Audio API to play the music.
+[Turbella](https://github.com/NakliTechie/turbella) provides the optional visualizer and multi-agent feed. Chirag Patnaik contributed the multi-agent connection and initial mix effects. Session Score uses the browser’s Web Audio API to play the music.
 
 Session Score is available under the [MIT License](LICENSE).
 
