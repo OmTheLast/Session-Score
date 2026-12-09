@@ -11,3 +11,5 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - run: npm run build:demo
+      - run: git diff --exit-code -- demo
