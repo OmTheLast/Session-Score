@@ -1,10 +1,10 @@
 # Hear Agent Jam while your agent works
 
-Agent Jam generates a backing part on your Apple silicon Mac. Session Score sends the model a musical mood, tempo and chord position. Prompts, tool output and session names stay out of the model. It works with the local dashboard and a Mac app built from this revision. The original v0.2.0-beta.1 download predates this feature.
+Agent Jam generates a backing part on your Apple silicon Mac. Session Score sends the model a musical mood, tempo and chord position. Prompts, tool output and session names stay out of the model. It works with the local dashboard and the Mac app from v0.2.0-beta.2 onward.
 
 ## Set it up once
 
-Install Node.js 22.12 or later and [uv](https://docs.astral.sh/uv/). From the Session Score checkout, run the following command. Allow about 3 GB for the Python environment, model and audio resources.
+Install Node.js 22.12 or later and [uv](https://docs.astral.sh/uv/). Download and unzip the [matching source code](https://github.com/OmTheLast/Session-Score/archive/refs/tags/v0.2.0-beta.2.zip) or use your Session Score checkout. Open Terminal in that folder and run the following command. Allow about 3 GB for the Python environment, model and audio resources.
 
 ```sh
 npm run setup:jam

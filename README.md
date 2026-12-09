@@ -4,9 +4,9 @@
 
 [Try the browser demo](https://ompatnaik.com/projects/session-score/demo/) · [Session Score website and Mac downloads](https://ompatnaik.com/projects/session-score/) · [Listen to the 22-second Electronic sketch from the original prototype](https://raw.githubusercontent.com/OmTheLast/Session-Score/main/electronic.mp3)
 
-Runs locally on Mac or in the browser. The Mac beta download follows Codex; the latest source also follows agents through Turbella. Prompts and tool output stay out of the dashboard feed.
+Runs locally on Mac or in the browser. Follow Codex directly or connect more agents through Turbella. Prompts and tool output stay out of the dashboard feed.
 
-Built by Om Patnaik in November 2026. [Mac beta v0.2.0-beta.1](https://github.com/OmTheLast/Session-Score/releases/tag/v0.2.0-beta.1)
+Built by Om Patnaik in November 2026. [Mac beta v0.2.0-beta.2](https://github.com/OmTheLast/Session-Score/releases/tag/v0.2.0-beta.2)
 
 ![Session Score mixer showing the Undertow bass melody, the hold control, and separate levels for bass, keys, synth, chords and drums](guide/mixer.png)
 
@@ -14,7 +14,7 @@ Built by Om Patnaik in November 2026. [Mac beta v0.2.0-beta.1](https://github.co
 
 | Platform | Install |
 | --- | --- |
-| macOS, Apple silicon (tested) | [Download the free beta ZIP](https://github.com/OmTheLast/Session-Score/releases/download/v0.2.0-beta.1/Session-Score-macOS-arm64.zip) for macOS 13 or later. |
+| macOS, Apple silicon (tested) | [Download the free beta ZIP](https://github.com/OmTheLast/Session-Score/releases/download/v0.2.0-beta.2/Session-Score-macOS-arm64.zip) for macOS 13 or later. |
 | Browser dashboard | With Node.js 22 or later, run `npm run dev` from the same checkout and open the printed address. |
 
 Unzip the download. This beta is ad-hoc signed and Apple has not notarized it. If macOS blocks the first launch and you trust the GitHub download, open **System Settings → Privacy & Security → Open Anyway** and confirm. [Apple’s first-open instructions](https://support.apple.com/en-us/102445)
@@ -29,22 +29,26 @@ To explore the controls before installing, download the listener guide and open 
 
 When you switch away from a long coding session, you lose track of whether the agent is searching, making changes or finished. Session Score follows the work across all your local Codex sessions. When the last one finishes, the music fades.
 
-## Hear every agent, not only Codex
+## Hear more agents through Turbella
 
-[Turbella](https://github.com/NakliTechie/turbella) follows Claude Code, Codex, Copilot CLI, Cursor, Hermes, opencode, pi and omp, and draws their work as the visualizer next to the music. Install it, then start the dashboard on its stream:
+[Turbella](https://github.com/NakliTechie/turbella) follows Claude Code, Codex, Copilot CLI, Cursor, Hermes, opencode, pi and omp, and draws their work as the visualizer next to the music. Install Turbella and start it. For the browser dashboard, run the second command from the Session Score checkout.
 
 ```sh
 turbella start         # in the Turbella checkout, once
 npm run dev:agents     # Session Score plays every agent Turbella sees
 ```
 
-Claude Code and Codex tool names map to the same read, search, edit and command parts. Turbella sends names, statuses and hashes only, so prompts and tool output never reach the score. In the latest source build of the Mac app or dashboard, choose **Activity source → All agents through Turbella**, then enable **Link all agents**. Choose **Codex logs** to read Codex directly. Feed loss pauses the music; reconnecting waits for fresh work. The existing v0.2.0-beta.1 download does not include these changes.
+Claude Code and Codex tool names map to the same read, search, edit and command parts. Turbella sends names, statuses and hashes only, so prompts and tool output never reach the score. In the Mac app or dashboard, choose **Activity source → All agents through Turbella**, then enable **Link all agents**. Choose **Codex logs** to read Codex directly. If the feed stops, playback pauses until fresh work arrives.
 
 ## Choose what an action sounds like
 
 Pick Classical, Electronic or Hyperpop. Under **Make the rules**, try assigning keys to file reads and a drum groove to commands. Each part enters on the next bar, so events that happen at irregular times share a beat. You can set each part to last one, two, four or eight bars.
 
 Under **Shape the arrangement**, hold one bass melody or rotate through ten. The mixer controls how much of each part you hear. Under **Mix effects**, switch effects on or off and adjust reverb, echo, activity brightness and kick ducking. Use **Export settings** to save a preset or share it with another listener.
+
+## Add a backing part with Agent Jam
+
+On Apple silicon, [set up Agent Jam](jam/SETUP.md) to generate music locally from the current chords, tempo and agent activity. The optional model and tools need about 3 GB. Try Electronic at 120 BPM with Agent Jam at 60%.
 
 ## Notes from building it
 
@@ -53,6 +57,7 @@ I wanted to hear my own coding sessions as they happened. The early version coul
 ## Commands
 
 ```sh
+npm run setup:jam      # Install the optional backing part on Apple silicon with uv
 npm run package:mac    # Build the Mac app and ZIP in dist/
 npm run dev            # Start the dashboard on port 8787
 npm run dev:agents     # The same, following every agent Turbella sees
@@ -75,7 +80,7 @@ uv run --with playwright python desktop/turbella-smoke.py "dist/Session Score-da
 
 ## Credits and license
 
-[Turbella](https://github.com/NakliTechie/turbella) provides the optional visualizer and multi-agent feed. Chirag Patnaik contributed the multi-agent connection and initial mix effects. Session Score uses the browser’s Web Audio API to play the music.
+[Turbella](https://github.com/NakliTechie/turbella) provides the optional visualizer and multi-agent feed. Chirag Patnaik contributed the multi-agent connection, initial mix effects and Agent Jam prototype. Session Score uses the browser’s Web Audio API to play the music.
 
 Session Score is available under the [MIT License](LICENSE).
 
