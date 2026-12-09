@@ -25,6 +25,7 @@ export class AudioEngine {
     if (this.context) this.master.gain.setTargetAtTime(value / 100 * 0.75, this.context.currentTime, 0.015);
   }
   stop() {
+    this.effects?.stop();
     for (const source of this.sources) {
       try { source.stop(); } catch {}
     }
@@ -32,6 +33,7 @@ export class AudioEngine {
   }
   release(seconds = .8) {
     if (!this.context) return;
+    this.effects?.release(seconds);
     const now = this.context.currentTime;
     for (const source of this.sources) {
       if (source.scoreStart >= now) {
@@ -144,12 +146,13 @@ export class AudioEngine {
     source.scoreFade = fade.gain; source.scoreStart = when;
     source.scoreEnd = Number.isFinite(gateSeconds) && gateSeconds > 0 ? when + gateSeconds + .01 : Infinity;
     source.connect(gain); gain.connect(fade);
+    const destination = this.effects?.input(sound, bus, when, level) ?? this.master;
     let pan;
     if (this.context.createStereoPanner) {
       pan = this.context.createStereoPanner();
       pan.pan.value = {keys:-.18,synth:.18,chords:.05}[bus] || 0;
-      fade.connect(pan); pan.connect(this.master);
-    } else fade.connect(this.master);
+      fade.connect(pan); pan.connect(destination);
+    } else fade.connect(destination);
     this.sources.add(source);
     source.onended = () => {this.sources.delete(source); source.disconnect(); gain.disconnect(); fade.disconnect(); pan?.disconnect();};
     source.start(when);

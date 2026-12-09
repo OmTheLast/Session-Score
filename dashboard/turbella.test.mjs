@@ -94,3 +94,46 @@ test("the server plays Turbella events as the same state and action messages", a
     controller.abort(); child.kill(); for (const r of sent) r.end(); fake.close();
   }
 });
+
+// Use the same reader that the desktop polls, then check its transport failures.
+import {TurbellaFeed} from "./turbella-feed.mjs";
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function until(fn, timeout = 4000) {
+  const end = Date.now() + timeout;
+  while (Date.now() < end) { if (fn()) return; await pause(20); }
+  assert.fail("Timed out waiting for feed state");
+}
+test("feed loss silences work, reconnect ignores old backlog and accepts fresh sessions", async () => {
+  const streams=[]; const old={session:"one",kind:"turn",ts:Date.now()};
+  const fake=createServer((req,res)=>{
+    if(req.url==="/status"){res.end('{}');return;}
+    res.writeHead(200,{"Content-Type":"text/event-stream"});
+    res.write(`data: ${JSON.stringify(old)}\n\n`);streams.push(res);
+  });
+  await new Promise(r=>fake.listen(0,"127.0.0.1",r));
+  const feed=new TurbellaFeed({port:fake.address().port,retryMs:100});
+  try {
+    await until(()=>feed.read().state==="working");
+    streams[0].end();
+    await until(()=>feed.read().state==="unknown");
+    await until(()=>streams.length===2);
+    assert.notEqual(feed.read().state,"working","old turn must not restart playback");
+    streams[1].write(`data: ${JSON.stringify({session:"two",kind:"tool",tool:"Read",status:"waiting",ts:Date.now()})}\n\n`);
+    let update;await until(()=>{update=feed.read();return update.state==="working";});
+    assert.deepEqual(update.activeSessions,["two"]);
+    assert.equal(update.events[0].tool,"Read");
+    streams[1].write(`data: ${JSON.stringify({session:"two",kind:"stop",status:"error",ts:Date.now()})}\n\n`);
+    await until(()=>feed.read().endReason==="cancelled");
+  } finally {feed.close();await feed.task;fake.closeAllConnections();await new Promise(r=>fake.close(r));}
+});
+test("a frozen daemon cannot keep a live socket reporting fresh work",async()=>{
+  const fake=createServer((req,res)=>{
+    if(req.url==="/status")return; // stalled health request
+    res.writeHead(200,{"Content-Type":"text/event-stream"});
+    res.write(`data: ${JSON.stringify({session:"one",kind:"turn",ts:Date.now()})}\n\n`);
+  });
+  await new Promise(r=>fake.listen(0,"127.0.0.1",r));
+  const feed=new TurbellaFeed({port:fake.address().port,retryMs:10_000,healthMs:50});
+  try {await until(()=>feed.read().state==="working");await until(()=>feed.read().state==="unknown");}
+  finally {feed.close();await feed.task;fake.closeAllConnections();await new Promise(r=>fake.close(r));}
+});

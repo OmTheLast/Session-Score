@@ -44,6 +44,9 @@
     <p id="bass-status" class="tiny" role="status">Bass follows verified work.</p>
     <div id="mixer-controls" class="mixer-controls"></div>
     <p id="parts-status" class="muted" role="status">Parts follow live activity across all Codex sessions</p>
+    <div class="section-heading"><h3>Mix effects</h3><label><input id="effects-enabled" type="checkbox" checked> Enable effects</label></div>
+    <div id="effects-controls" class="mixer-controls"></div>
+    <p class="tiny">Reverb adds space; Echo follows the beat. Activity brightness opens the sound as work gets busier. Kick ducking briefly lowers the melody under each kick. Settings are saved per preset.</p>
     <p class="tiny">Parts enter together on the next bar. Repeated work builds intensity smoothly; phrases ease out at their endings. A bar is four beats. Melodic pitches stay in the track’s key.</p>
   </section>
   <details class="inventory-panel" open>
@@ -67,6 +70,9 @@
     <aside>
       <section class="side-panel live-panel" aria-labelledby="live-label">
         <div class="section-heading"><h2 id="live-label">All Codex sessions</h2><span class="connection-dot" id="connection-dot"></span></div>
+        <label for="activity-source">Activity source</label>
+        <select id="activity-source"><option value="codex">Codex logs</option><option value="turbella">All agents through Turbella</option></select>
+        <p class="tiny" id="source-help">Codex logs work directly. For other supported agents, start Turbella and select All agents. Both sources use real activity; neither simulates work.</p>
         <p class="muted" id="connection-status">Looking for Codex sessions on this Mac…</p>
         <p class="tiny">All sessions on this Mac · new sessions join automatically</p>
         <div class="connection-actions"><label class="link-switch"><input type="checkbox" id="codex-link" role="switch"><span class="switch-track"></span><strong>Link all Codex</strong></label><button id="refresh" class="text-button">Refresh ↻</button></div>

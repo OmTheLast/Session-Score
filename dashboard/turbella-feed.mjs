@@ -21,6 +21,7 @@ export class TurbellaState {
     ev.status ??= "ok";
     if (ev.kind === "ping") return null;
     const s = this.sessions.get(ev.session) ?? {state: "idle", endReason: null, last: 0, agent: ev.agent};
+    if (ev.ts < s.last) return null;
     this.sessions.set(ev.session, s);
     s.last = Math.max(s.last, ev.ts);
     if (ev.kind === "turn") { s.state = "working"; s.endReason = null; }
@@ -58,9 +59,10 @@ export async function* readEvents(body) {
   let buffer = "";
   for await (const chunk of body) {
     buffer += decoder.decode(chunk, {stream: true});
-    const blocks = buffer.split("\n\n"); buffer = blocks.pop();
+    if (buffer.length > 1_000_000) throw new Error("Turbella event too large.");
+    const blocks = buffer.split(/\r?\n\r?\n/); buffer = blocks.pop();
     for (const block of blocks) {
-      const data = block.split("\n").filter(l => l.startsWith("data: ")).map(l => l.slice(6)).join("\n");
+      const data = block.split("\n").filter(l => l.startsWith("data:")).map(l => l.slice(5).trimStart()).join("\n");
       if (!data) continue;
       try { yield JSON.parse(data); } catch { /* skip an unreadable record */ }
     }
@@ -75,35 +77,85 @@ export async function turbellaStatus(port = turbellaPort()) {
   return r.json();
 }
 
-export async function followTurbella(res, {port = turbellaPort()} = {}) {
-  const state = new TurbellaState(), startedAt = Date.now();
-  const abort = new AbortController();
-  let pending = [];
-  // Reconstruct current state from Turbella's backlog; never audition old events.
-  const pump = async () => {
-    while (!abort.signal.aborted) {
+// Shared by the HTTP dashboard and the desktop IPC transport. A healthy proxy
+// is not proof that its upstream is connected. Never renew stale work evidence.
+export class TurbellaFeed {
+  constructor({port = turbellaPort(), retryMs = 2000, healthMs = 1000} = {}) {
+    Object.assign(this, {port, retryMs, healthMs});
+    this.state = new TurbellaState(); this.pending = []; this.seen = new Map();
+    this.startedAt = Date.now(); this.minimumEvidence = 0;
+    this.connected = false; this.closed = false;
+    this.task = this.pump();
+  }
+  lost() {
+    this.connected = false; this.pending = []; this.state = new TurbellaState();
+    this.minimumEvidence = Date.now();
+  }
+  async pump() {
+    while (!this.closed) {
+      const controller = this.controller = new AbortController();
+      let health;
+      const connectTimeout = setTimeout(() => controller.abort(), 2000);
       try {
-        const r = await fetch(`http://127.0.0.1:${port}/events`, {signal: abort.signal});
+        const r = await fetch(`http://127.0.0.1:${this.port}/events`, {signal: controller.signal, redirect: "error"});
+        clearTimeout(connectTimeout);
         if (!r.ok) throw new Error("Turbella refused the stream.");
+        if (this.closed) break;
+        this.connected = true;
+        // Detect a frozen daemon as well as a socket that closes explicitly.
+        let checking = false;
+        health = setInterval(async () => {
+          if (checking || controller.signal.aborted) return;
+          checking = true;
+          try { await turbellaStatus(this.port); }
+          catch { controller.abort(); }
+          finally { checking = false; }
+        }, this.healthMs);
         for await (const raw of readEvents(r.body)) {
-          const ev = state.consume(raw);
-          if (ev && ev.kind !== "stop" && ev.ts >= startedAt && Date.now() - ev.ts < 2000) pending.push(ev);
+          if (this.closed || controller.signal.aborted) break;
+          if (!Number.isFinite(raw?.ts) || raw.ts < this.minimumEvidence || raw.ts > Date.now() + 2000) continue;
+          const key = JSON.stringify([raw.session, raw.ts, raw.kind, raw.status, raw.tool, raw.sig]);
+          if (this.seen.has(key)) continue;
+          this.seen.set(key, true);
+          if (this.seen.size > 4096) this.seen.delete(this.seen.keys().next().value);
+          const ev = this.state.consume(raw);
+          if (ev && ev.kind !== "stop" && ev.ts >= this.startedAt && Date.now() - ev.ts < 2000) {
+            this.pending.push(ev);
+            if (this.pending.length > 256) this.pending.shift();
+          }
         }
-      } catch { if (abort.signal.aborted) return; }
-      await new Promise(done => setTimeout(done, 2000));
+      } catch { /* read() reports the loss; reconnect only accepts fresh evidence */ }
+      finally { clearTimeout(connectTimeout); clearInterval(health); controller.abort(); this.lost(); }
+      if (!this.closed) await new Promise(done => {
+        this.wake = done; this.retry = setTimeout(done, this.retryMs);
+      });
     }
-  };
+  }
+  read() {
+    const events = this.pending; this.pending = [];
+    const snapshot = this.connected ? this.state.snapshot() : {state: "unknown", endReason: null,
+      activeSessions: [], activeCount: 0, uncertainCount: 0,
+      reason: "Turbella disconnected · sound paused. Reconnecting…"};
+    return {...snapshot, session: "all", observedAt: Date.now(),
+      events: snapshot.state === "working" ? events.sort((a, b) => a.ts - b.ts) : []};
+  }
+  close() {
+    this.closed = true; this.controller?.abort(); clearTimeout(this.retry); this.wake?.(); this.lost();
+  }
+}
+
+export async function followTurbella(res, options = {}) {
+  const feed = new TurbellaFeed(options);
   res.writeHead(200, {"Content-Type": "text/event-stream", "Cache-Control": "no-store", "X-Accel-Buffering": "no"});
   const send = (type, data) => {
     if (res.destroyed) return;
     if (res.writableLength > 65536) { res.end(); return; }
-    res.write(`event: ${type}\ndata: ${JSON.stringify({session: "all", ...data, observedAt: Date.now()})}\n\n`);
+    res.write(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
   };
-  void pump();
   const timer = setInterval(() => {
-    const snapshot = state.snapshot(), events = pending; pending = [];
+    const {events, ...snapshot} = feed.read();
     send("state", snapshot);
-    if (snapshot.state === "working") for (const ev of events.sort((a, b) => a.ts - b.ts)) send("action", ev);
+    for (const ev of events) send("action", {...ev, observedAt: snapshot.observedAt});
   }, 300);
-  res.on("close", () => { clearInterval(timer); abort.abort(); });
+  res.on("close", () => { clearInterval(timer); feed.close(); });
 }

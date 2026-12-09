@@ -4,6 +4,8 @@ import {join} from "node:path";
 import {assets} from "../dashboard/assets.mjs";
 import {sessions, SessionGroup} from "../dashboard/codex-feed.mjs";
 
+import {TurbellaFeed, turbellaStatus} from "../dashboard/turbella-feed.mjs";
+
 const page = "score://studio/";
 const repo = "https://github.com/OmTheLast/Session-Score";
 const port = Number(process.env.TURBELLA_PORT || 7377);
@@ -14,6 +16,11 @@ protocol.registerSchemesAsPrivileged([{scheme: "score", privileges: {standard: t
 let window;
 let group;
 let reading;
+function unlink() { group?.close?.(); group = undefined; }
+function source(value) {
+  if (!["codex", "turbella"].includes(value)) throw new Error("Unknown activity source.");
+  return value;
+}
 
 function handle(name, fn) {
   ipcMain.handle(name, (event, ...args) => {
@@ -43,13 +50,13 @@ function openWindow() {
     if (event.isMainFrame ? event.url !== page : !isVisualizer(new URL(event.url))) event.preventDefault();
   });
   contents.on("did-start-navigation", details => {
-    if (details.isMainFrame && !details.isSameDocument) group = undefined;
+    if (details.isMainFrame && !details.isSameDocument) unlink();
   });
   contents.setWindowOpenHandler(({url}) => {
     if (url === repo || url === viz.href) void shell.openExternal(url);
     return {action: "deny"};
   });
-  window.on("closed", () => { group = undefined; window = undefined; app.quit(); });
+  window.on("closed", () => { unlink(); window = undefined; app.quit(); });
   void window.loadURL(page);
 }
 
@@ -64,15 +71,21 @@ function start() {
       headers: {"Content-Type": asset[1], "Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff"}
     });
   });
-  handle("score:available", async () => { try { await sessions(); return true; } catch { return false; } });
+  handle("score:available", async (value = "codex") => {
+    source(value);
+    try { if (value === "turbella") await turbellaStatus(port); else await sessions(); return true; }
+    catch { return false; }
+  });
   handle("score:visualizer", async () => {
     try {
       const res = await fetch(viz, {method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(1000)});
       return res.ok || res.status === 405 ? viz.href : null;
     } catch { return null; }
   });
-  handle("score:link", () => { group = new SessionGroup(); });
-  handle("score:unlink", () => { group = undefined; });
+  handle("score:link", (value = "codex") => {
+    source(value); unlink(); group = value === "turbella" ? new TurbellaFeed({port}) : new SessionGroup();
+  });
+  handle("score:unlink", unlink);
   handle("score:read", async () => {
     const current = group;
     if (!current || reading === current) return null;

@@ -2,6 +2,8 @@ import {AudioEngine} from "../dashboard/audio.js";
 import {DarkTrack} from "../dashboard/dark-track.js";
 import {Classifier, preset} from "../dashboard/model.js";
 
+import {addEffects} from "../dashboard/effects.js";
+let effects;
 const el = id => document.getElementById(id);
 const audio = new AudioEngine();
 const classifier = new Classifier();
@@ -27,11 +29,13 @@ function finish(completed) {
 
 function trigger(event) {
   const action = classifier.classify({kind: "tool", status: "waiting", tool: event.tool});
+  effects?.action(action);
   track.event(action, seed.session);
   el("status").textContent = event.label + " · added to the arrangement";
 }
 
 function tick() {
+  effects?.steer(settings.bpm);
   const bar = Math.floor(Math.max(0, track.score.step - 1) / 16) + 1;
   if (bar > seed.bars) { finish(true); return; }
   while (seed.events[nextEvent]?.bar <= bar) trigger(seed.events[nextEvent++]);
@@ -56,6 +60,9 @@ el("play").onclick = async () => {
     if (token !== generation) return;
     audio.stop();
     settings = preset(el("preset").value);
+    effects ??= addEffects(audio);
+    settings.effects.enabled = el("effects").checked;
+    effects.configure(settings.effects); effects.steer(settings.bpm);
     audio.volume(settings.master);
     classifier.reset();
     nextEvent = 0;
@@ -72,6 +79,7 @@ el("play").onclick = async () => {
     el("status").textContent = "Audio could not start. Check your browser’s audio settings and try again.";
   } finally { starting = false; }
 };
+el("effects").onchange = () => { settings.effects.enabled = el("effects").checked; effects?.configure(settings.effects); };
 window.addEventListener("pagehide", () => finish(false));
 try {
   const response = await fetch(new URL("./seed/session.json", import.meta.url));

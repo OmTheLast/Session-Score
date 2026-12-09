@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- The Mac app and browser now share a Turbella reader, with an activity-source selector. Source loss or a frozen daemon pauses playback; old reconnect backlog cannot restart it.
+- Saved per-preset effects controls adjust reverb, beat-matched echoes, activity brightness and kick ducking. Disconnect and cancellation clear effect tails; normal completion fades the full mix.
+- The fictional browser demo uses the same effects engine and clearly explains that it does not read real agent sessions.
+- Updated desktop packaging dependencies; added packaged multi-agent, effects lifecycle and source-loss regression checks.
+
 - The browser dashboard can play the score for every agent a local Turbella daemon follows (Claude Code, Codex, Copilot CLI, Cursor, Hermes, opencode, pi and omp), not only Codex. Start it with `npm run dev:agents`; Codex logs stay the default source.
 - The mix gains space and movement: a reverb, a dotted-eighth delay, a low-pass filter that opens as work gets busier and rings when actions repeat, and a duck on every kick. Drums stay dry and the bass stays out of the reverb.
 

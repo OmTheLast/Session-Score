@@ -1,4 +1,5 @@
 import {BASS_MELODIES, BASS_MODES} from "./phrases.js";
+import {EFFECT_DEFAULTS, validateEffects} from "./effects.js";
 export const ACTIONS = [
   ["start", "Turn starts", "A new prompt arrives"],
   ["read", "Read a file", "A named read or inspect tool"],
@@ -65,6 +66,7 @@ const partFor = {start:"chords",read:"keys",search:"arpeggio",edit:"chords",comm
 export function preset(name) {
   const config = legacyPreset(name);
   config.version = 3;
+  config.effects = {...EFFECT_DEFAULTS};
   config.engine = {bassMelody:"original", bassMode:"cycle", intensity: 65, mix: {bass: 80, keys: 85, synth: 75, chords: 70, drums: 65}};
   for (const [id] of ACTIONS) Object.assign(config.mappings[id], {part: partFor[id] || "fill", bars: id === "start" || id === "repeat" ? 2 : 4});
   Object.assign(config.mappings, {
@@ -85,6 +87,7 @@ export function validateConfig(value) {
   if (![1, 2, 3].includes(value?.version) || !["classical", "electronic", "hyperpop"].includes(value.preset) ||
       !number(value.bpm, 60, 180) || !number(value.master, 0, 100)) throw new Error("This is not a Session Score preset file.");
   const clean = preset(value.preset), legacy = legacyPreset(value.preset);
+  clean.effects = validateEffects(value.effects);
   clean.bpm = value.bpm; clean.master = value.master;
   if (value.arrangement !== undefined && !["dark", "actions"].includes(value.arrangement)) throw new Error("Unknown arrangement.");
   clean.arrangement = value.arrangement ?? clean.arrangement;

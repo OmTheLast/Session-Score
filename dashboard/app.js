@@ -3,14 +3,17 @@ import {ACTIONS, SOUNDS, PATTERNS, PARTS, VARIATIONS, MIXER, SessionClassifiers,
 import {AudioEngine} from "./audio.js";
 import {DarkTrack} from "./dark-track.js";
 import {LiveSession} from "./live-session.js";
-import {addEffects} from "./effects.js";
+import {addEffects, EFFECT_LABELS} from "./effects.js";
 
 const $ = id => document.getElementById(id);
 const desktop = window.sessionScore;
 // The dashboard follows Codex session logs by default. With the Turbella source
 // (?source=turbella, or SESSION_SCORE_SOURCE=turbella on the server) it follows every
 // agent Turbella sees, so the wording says "agent" instead of "Codex".
-const sourceParam = new URLSearchParams(location.search).get("source");
+let savedSource;
+try { savedSource = localStorage.getItem("session-score-source"); } catch {}
+const requestedSource = new URLSearchParams(location.search).get("source") || savedSource;
+const sourceParam = ["codex", "turbella"].includes(requestedSource) ? requestedSource : desktop ? "codex" : null;
 const sourceQuery = sourceParam ? "&source=" + encodeURIComponent(sourceParam) : "";
 let anyAgent = false;
 const WORDING = [["Link all Codex", "Link all agents"], ["Codex works", "an agent works"], ["Codex cancelled", "An agent cancelled"],
@@ -22,7 +25,7 @@ function useAnyAgent() {
   if (anyAgent) return;
   anyAgent = true;
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) if (node.nodeValue.includes("Codex")) node.nodeValue = c(node.nodeValue);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) if (!node.parentElement.closest("#activity-source, #source-help") && node.nodeValue.includes("Codex")) node.nodeValue = c(node.nodeValue);
 }
 if (desktop) document.querySelector(".topbar").append($("codex-link").closest("label"));
 const audio = new AudioEngine();
@@ -44,6 +47,7 @@ const track = new DarkTrack(audio, config);
 // Reverb, delay, an activity filter and a kick duck, added once audio starts.
 let effects = null;
 setInterval(() => effects?.steer(config().bpm), 300);
+function syncEffects() { effects?.configure(config().effects); effects?.steer(config().bpm); }
 let stream = null;
 
 let mode = "idle";
@@ -169,6 +173,7 @@ async function ready() {
   try {
     await audio.ready();
     effects ??= addEffects(audio);
+    syncEffects();
     audio.volume(config().master);
     audio.context.onstatechange = () => { if (live.connected) live.sync(); };
     return true;
@@ -245,8 +250,22 @@ function renderMixer() {
     label.append(name,input,output); $("mixer-controls").append(label);
   }
 }
+function renderEffects() {
+  $("effects-enabled").checked = config().effects.enabled;
+  $("effects-controls").replaceChildren();
+  for (const [key, title] of Object.entries(EFFECT_LABELS)) {
+    const label = document.createElement("label"), name = document.createElement("span"), input = document.createElement("input"), output = document.createElement("output");
+    name.textContent = title;
+    Object.assign(input, {type: "range", min: "0", max: "100", value: config().effects[key], disabled: !config().effects.enabled});
+    input.setAttribute("aria-label", title); output.textContent = input.value + "%";
+    input.addEventListener("input", () => { config().effects[key] = Number(input.value); output.textContent = input.value + "%"; syncEffects(); save(); });
+    label.append(name, input, output); $("effects-controls").append(label);
+  }
+  syncEffects();
+}
+$("effects-enabled").addEventListener("change", () => { config().effects.enabled = $("effects-enabled").checked; renderEffects(); save(); });
 function render() {
-  renderMixer(); renderBass(); renderInventory(); updateParts();
+  renderEffects(); renderMixer(); renderBass(); renderInventory(); updateParts();
   for (const button of document.querySelectorAll("[data-preset]")) button.setAttribute("aria-pressed", String(button.dataset.preset === selected));
   $("tempo").value = config().bpm;
   $("master").value = config().master;
@@ -355,13 +374,15 @@ async function refresh() {
   const button = $("refresh"); button.disabled = true;
   try {
     let available = false;
-    if (desktop) available = await desktop.available();
+    if (desktop) available = await desktop.available(sourceParam);
     else {
       const response = await fetch("/api/status" + sourceQuery.replace("&", "?"));
       available = response.ok;
-      if (available && (await response.json()).source === "turbella") useAnyAgent();
+      const status = await response.json();
+      if (available && status.source === "turbella") { useAnyAgent(); $("activity-source").value = "turbella"; }
+      if (!available) throw new Error(status.error || "Activity source unavailable.");
     }
-    if (!available) throw new Error(c("Cannot read local Codex sessions. Start a session in Codex, then refresh."));
+    if (!available) throw new Error(anyAgent ? "Turbella is unavailable. Start Turbella, then refresh." : "Cannot read local Codex sessions. Start a session in Codex, then refresh.");
     if (mode !== "live") $("connection-status").textContent = c("Ready to follow all local Codex sessions. New sessions join automatically.");
   } catch(error) {
     if (mode !== "live") $("connection-status").textContent = error.message;
@@ -375,8 +396,9 @@ $("codex-link").addEventListener("change", async () => {
   $("codex-link").checked = true;
   $("link-state").textContent = "Connecting…";
   // Resume browser audio directly from the user's switch gesture.
-  await ready();
+  const audioReady = await ready();
   if (token !== run) return;
+  if (!audioReady) { stop(); return; }
   const session = "all";
   classifier.reset();
   labelMode("live");
@@ -428,7 +450,7 @@ $("codex-link").addEventListener("change", async () => {
       if (!closed) timer = setTimeout(poll, 300);
     }
     try {
-      await desktop.link();
+      await desktop.link(sourceParam);
       if (!closed) void poll();
     } catch {
       if (!closed) {
@@ -461,6 +483,16 @@ function drawMeter() {
   }
   requestAnimationFrame(drawMeter);
 }
+$("activity-source").value = sourceParam || "codex";
+if (sourceParam === "turbella") useAnyAgent();
+$("activity-source").addEventListener("change", () => {
+  stop();
+  const value = $("activity-source").value;
+  try { localStorage.setItem("session-score-source", value); }
+  catch { toast("Source selection could not be saved."); if (desktop) return; }
+  if (desktop) location.reload();
+  else { const url = new URL(location.href); url.searchParams.set("source", value); location.href = url.href; }
+});
 window.addEventListener("pagehide", stop);
 render(); labelMode("idle"); refresh(); drawMeter();
 if (!storageAvailable) { $("save-status").textContent = "Using default settings"; toast("Saved settings could not be loaded. The defaults are ready."); }

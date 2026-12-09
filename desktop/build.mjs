@@ -22,7 +22,7 @@ try {
   await writeFile(join(stage, "package.json"), JSON.stringify({
     name: "session-score", productName: name, version, license, type: "module", main: "desktop/main.mjs"
   }));
-  const files = ["LICENSE", "desktop/main.mjs", "desktop/preload.cjs", "dashboard/assets.mjs", "dashboard/codex-feed.mjs",
+  const files = ["LICENSE", "desktop/main.mjs", "desktop/preload.cjs", "dashboard/assets.mjs", "dashboard/codex-feed.mjs", "dashboard/turbella-feed.mjs",
     ...Array.from(assets.values(), ([file]) => "dashboard/" + file)];
   for (const file of files) await copyFile(join(root, file), join(stage, file));
   const [folder] = await packager({
