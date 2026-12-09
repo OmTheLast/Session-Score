@@ -35,6 +35,14 @@
     </div>
   </section>
 
+  <section class="mixer-panel jam-panel" aria-label="Agent Jam">
+    <div class="section-heading">
+      <label class="link-switch"><input id="jam-enable" type="checkbox" role="switch"><span class="switch-track"></span><strong>Agent Jam</strong></label>
+      <label class="jam-volume">Jam level <input type="range" min="0" max="100" value="60" id="jam-level"><output id="jam-value">60%</output></label>
+    </div>
+    <p id="jam-status" class="muted" role="status">Checking the local music model…</p>
+    <p class="tiny">Magenta adds a backing part that follows your chords, beat and agent activity. The model runs on this Mac. Try Electronic at 120 BPM.</p>
+  </section>
   <section class="mixer-panel" aria-labelledby="mixer-label">
     <div class="section-heading"><h2 id="mixer-label">Shape the arrangement</h2><span class="muted">One shared track · all Codex sessions</span></div>
     <div class="bass-controls">

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- [Agent Jam](jam/SETUP.md) adds an optional, locally generated backing part to the Mac app and dashboard. The model follows the current chord, tempo and real agent activity. A saved switch and volume control let you blend it with your existing mix.
+
 - The Mac app and browser now share a Turbella reader, with an activity-source selector. Source loss or a frozen daemon pauses playback; old reconnect backlog cannot restart it.
 - Saved per-preset effects controls adjust reverb, beat-matched echoes, activity brightness and kick ducking. Disconnect and cancellation clear effect tails; normal completion fades the full mix.
 - The fictional browser demo uses the same effects engine and clearly explains that it does not read real agent sessions.

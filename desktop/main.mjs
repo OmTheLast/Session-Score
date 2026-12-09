@@ -6,6 +6,9 @@ import {sessions, SessionGroup} from "../dashboard/codex-feed.mjs";
 
 import {TurbellaFeed, turbellaStatus} from "../dashboard/turbella-feed.mjs";
 
+import {JamWorker} from "../dashboard/jam-worker.mjs";
+const jam = new JamWorker(join(app.getPath("appData"),"Session Score","Agent Jam"), process.resourcesPath);
+app.on("before-quit",()=>jam.close());
 const page = "score://studio/";
 const repo = "https://github.com/OmTheLast/Session-Score";
 const port = Number(process.env.TURBELLA_PORT || 7377);
@@ -16,7 +19,7 @@ protocol.registerSchemesAsPrivileged([{scheme: "score", privileges: {standard: t
 let window;
 let group;
 let reading;
-function unlink() { group?.close?.(); group = undefined; }
+function unlink() { jam.close(); group?.close?.(); group = undefined; }
 function source(value) {
   if (!["codex", "turbella"].includes(value)) throw new Error("Unknown activity source.");
   return value;
@@ -75,6 +78,11 @@ function start() {
     source(value);
     try { if (value === "turbella") await turbellaStatus(port); else await sessions(); return true; }
     catch { return false; }
+  });
+  handle("score:jam-available",()=>jam.available());
+  handle("score:jam",data=>{
+    if (!group) throw new Error("Link a feed first.");
+    return jam.request(data);
   });
   handle("score:visualizer", async () => {
     try {

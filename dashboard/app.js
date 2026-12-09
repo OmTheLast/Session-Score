@@ -2,6 +2,7 @@ import {BASS_MELODIES, BASS_MODES, actionInventory} from "./phrases.js";
 import {ACTIONS, SOUNDS, PATTERNS, PARTS, VARIATIONS, MIXER, SessionClassifiers, preset, validateConfig} from "./model.js";
 import {AudioEngine} from "./audio.js";
 import {DarkTrack} from "./dark-track.js";
+import {GuidedJam} from "./jam.js";
 import {LiveSession} from "./live-session.js";
 import {addEffects, EFFECT_LABELS} from "./effects.js";
 
@@ -84,7 +85,55 @@ function log(action, source) {
   list.prepend(item);
   while (list.children.length > 6) list.lastChild.remove();
 }
+const jamSwitch = $("jam-enable"), jamLevel = $("jam-level");
+let jamAvailable = false, jamError = false;
+jamSwitch.disabled = true;
+async function requestJam(data,signal) {
+  if (desktop) return desktop.jam(data);
+  const res = await fetch("/api/jam",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),signal});
+  if (!res.ok) throw Error("Agent Jam unavailable");
+  return res.arrayBuffer();
+}
+function jamStatus(message,failed=false) {
+  $("jam-status").textContent = message;
+  if (failed) { jamError = true; jamSwitch.checked = false; saveJam(); }
+}
+const jam = new GuidedJam(audio,track,requestJam,jamStatus);
+function saveJam() {
+  try { localStorage.setItem("session-score-jam",JSON.stringify({enabled:jamSwitch.checked,level:jam.level})); } catch {}
+}
+function syncJam() {
+  if (!jamAvailable) return;
+  jam.sync(live,jamSwitch.checked);
+  if (jamError) return;
+  if (!jamSwitch.checked) jamStatus("Off · your regular mix plays on its own.");
+  else if (!live.connected) jamStatus("Ready · link your sessions to hear Agent Jam.");
+  else if (!live.wasAudible) jamStatus("Waiting for live activity · silent");
+}
+jamSwitch.onchange = ()=>{ jamError = false; saveJam(); syncJam(); };
+jamLevel.oninput = ()=>{
+  $("jam-value").textContent = jamLevel.value+"%";
+  jam.setLevel(Number(jamLevel.value)); saveJam();
+};
+async function loadJam() {
+  try {
+    jamAvailable = desktop ? await desktop.jamAvailable() : (await (await fetch("/api/jam")).json()).available;
+  } catch {}
+  if (!jamAvailable) {
+    jamLevel.disabled = true;
+    jamStatus("Optional model missing. Run npm run setup:jam from the Session Score checkout, then reopen the app.");
+    return;
+  }
+  jamSwitch.disabled = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem("session-score-jam"));
+    jamSwitch.checked = saved?.enabled === true;
+    if (Number.isFinite(saved?.level)) jamLevel.value = saved.level;
+  } catch {}
+  jamLevel.oninput(); syncJam();
+}
 const live = new LiveSession({audio, track, onState: ({state, audible, reason, audioBlocked, activeCount, uncertainCount, releasing}) => {
+  syncJam();
   $("connection-dot").classList.toggle("connected", state !== "unknown");
   $("enable-audio").hidden = !audioBlocked;
   const working = c(`${activeCount} Codex session${activeCount === 1 ? "" : "s"} working`);
@@ -106,6 +155,7 @@ setInterval(() => live.check(), 300);
 function showAction(action, session = "local") {
   if (!action) return;
   audio.volume(config().master);
+  jam.action(action,session);
   effects?.action(action);
   track.event(action, session);
   log(action, session.slice(0,8));
@@ -157,7 +207,7 @@ async function showVisualizer(session = "") {
 }
 function stop() {
   run++;
-  live.disconnect();
+  live.disconnect(); syncJam();
   $("enable-audio").hidden = true;
   stream?.close();
   stream = null;
@@ -494,5 +544,5 @@ $("activity-source").addEventListener("change", () => {
   else { const url = new URL(location.href); url.searchParams.set("source", value); location.href = url.href; }
 });
 window.addEventListener("pagehide", stop);
-render(); labelMode("idle"); refresh(); drawMeter();
+render(); labelMode("idle"); refresh(); drawMeter(); void loadJam();
 if (!storageAvailable) { $("save-status").textContent = "Using default settings"; toast("Saved settings could not be loaded. The defaults are ready."); }

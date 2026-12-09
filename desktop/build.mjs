@@ -22,13 +22,14 @@ try {
   await writeFile(join(stage, "package.json"), JSON.stringify({
     name: "session-score", productName: name, version, license, type: "module", main: "desktop/main.mjs"
   }));
-  const files = ["LICENSE", "desktop/main.mjs", "desktop/preload.cjs", "dashboard/assets.mjs", "dashboard/codex-feed.mjs", "dashboard/turbella-feed.mjs",
+  const files = ["LICENSE", "desktop/main.mjs", "desktop/preload.cjs", "dashboard/assets.mjs", "dashboard/codex-feed.mjs", "dashboard/turbella-feed.mjs", "dashboard/jam-worker.mjs",
     ...Array.from(assets.values(), ([file]) => "dashboard/" + file)];
   for (const file of files) await copyFile(join(root, file), join(stage, file));
   const [folder] = await packager({
     dir: stage, out: output, name, platform: "darwin", arch: process.arch,
     electronVersion: devDependencies.electron, appBundleId: "com.omthelast.sessionscore",
     appCategoryType: "public.app-category.music", icon: join(root, "desktop/icon.icns"),
+    extraResource: [join(root, "jam/composer.py"), join(root, "jam/worker.py")],
     asar: true, overwrite: true, prune: false
   });
   const bundle = join(folder, name + ".app");

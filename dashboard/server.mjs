@@ -1,3 +1,7 @@
+import {JamWorker} from "./jam-worker.mjs";
+import {join} from "node:path";
+import {homedir} from "node:os";
+const jam = new JamWorker(join(homedir(),"Library/Application Support/Session Score/Agent Jam"),join(import.meta.dirname,"../jam"));
 import http from "node:http";
 import {readFile} from "node:fs/promises";
 import {sessions, followSession, SESSION_ID} from "./codex-feed.mjs";
@@ -15,13 +19,32 @@ const root = new URL(".", import.meta.url);
 const server = http.createServer(async (req, res) => {
   const boundPort = server.address().port;
   const allowedHosts = new Set([`127.0.0.1:${boundPort}`, `localhost:${boundPort}`]);
-  if (!allowedHosts.has(req.headers.host) || req.method !== "GET" ||
+  if (!allowedHosts.has(req.headers.host) || (req.method !== "GET" && !(req.method === "POST" && req.url === "/api/jam")) ||
       (req.headers.origin && ![`http://127.0.0.1:${boundPort}`, `http://localhost:${boundPort}`].includes(req.headers.origin))) {
     res.writeHead(403).end(); return;
   }
   let url;
   try { url = new URL(req.url, `http://127.0.0.1:${boundPort}`); }
   catch { res.writeHead(400).end("Invalid request target."); return; }
+  if (url.pathname === "/api/jam") {
+    res.setHeader("Cache-Control","no-store");
+    if (req.method === "GET") {
+      res.writeHead(200,{"Content-Type":"application/json"}).end(JSON.stringify({available:jam.available()})); return;
+    }
+    if (req.headers.origin !== "http://" + req.headers.host || req.headers["content-type"] !== "application/json") {
+      res.writeHead(403).end(); return;
+    }
+    try {
+      let body = "";
+      for await (const part of req) {
+        body += part;
+        if (body.length > 512) { res.writeHead(413).end(); return; }
+      }
+      const pcm = await jam.request(JSON.parse(body));
+      res.writeHead(pcm ? 200 : 204,{"Content-Type":"application/octet-stream"}).end(pcm || undefined);
+    } catch { res.writeHead(503).end(); }
+    return;
+  }
   if (url.pathname === "/api/visualizer") {
     const session = url.searchParams.get("session") || "all";
     if (!session || session.length > 200) {

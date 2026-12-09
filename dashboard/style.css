@@ -29,3 +29,10 @@
 
 .bass-controls{display:flex;flex-wrap:wrap;gap:20px;margin-bottom:10px}.bass-controls label{display:grid;gap:8px;font-size:12px;min-width:200px}.bass-controls select{width:100%}#bass-status{margin-bottom:24px;color:var(--accent)}
 .inventory-panel{border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:20px;margin-bottom:28px}.inventory-panel summary{cursor:pointer;font-size:15px;font-weight:550}.inventory-panel summary span{margin-left:12px}.inventory-panel h3{font-size:13px;margin:24px 0 12px}.bass-inventory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px;padding-left:24px}.bass-inventory li{padding-left:4px;font-size:12px;line-height:1.6}.bass-inventory strong,.bass-inventory span{display:block}.bass-inventory span{color:var(--muted)}.inventory-table{min-width:800px;width:100%}.inventory-table td{font-size:12px;white-space:normal;line-height:1.6}.inventory-table .inactive-variant{color:var(--muted);opacity:.55}@media(max-width:600px){.bass-inventory{grid-template-columns:1fr}.inventory-panel summary span{display:block;margin:8px 0 0}.bass-controls label{min-width:0;width:100%}}
+
+.jam-panel .section-heading{flex-wrap:wrap;gap:14px;margin-bottom:12px}
+.jam-panel .link-switch{font-size:18px}
+.jam-volume{display:flex;gap:12px;align-items:center;font-size:13px}
+.jam-volume output{min-width:4ch;font-variant-numeric:tabular-nums}
+.jam-panel p{margin:7px 0 0}
+.jam-panel .link-switch:has(:disabled){opacity:.65;cursor:default}

@@ -1,7 +1,8 @@
 """Measure the real Codex reader and GPU player in a private, muted browser."""
 import base64, concurrent.futures, json, subprocess, threading, time
 from playwright.sync_api import sync_playwright
-from model import Composer, OUT, ROOT, np, sf
+from model import Composer, OUT, ROOT, sf
+import numpy as np
 
 pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
 composer = pool.submit(Composer).result()

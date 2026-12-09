@@ -10,7 +10,8 @@
     "test": "node --test dashboard/*.test.mjs",
     "package:mac": "npm ci --prefix desktop && node desktop/build.mjs",
     "release:mac": "npm ci --prefix desktop && node desktop/build.mjs --notarize",
-    "build:demo": "node demo/build.mjs"
+    "build:demo": "node demo/build.mjs",
+    "setup:jam": "node jam/setup.mjs"
   },
   "engines": {
     "node": ">=22"
