@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - The browser dashboard can play the score for every agent a local Turbella daemon follows (Claude Code, Codex, Copilot CLI, Cursor, Hermes, opencode, pi and omp), not only Codex. Start it with `npm run dev:agents`; Codex logs stay the default source.
+- The mix gains space and movement: a reverb, a dotted-eighth delay, a low-pass filter that opens as work gets busier and rings when actions repeat, and a duck on every kick. Drums stay dry and the bass stays out of the reverb.
 
 ## [0.2.0-beta.1] — 2026-11-11
 
