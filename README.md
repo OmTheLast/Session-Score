@@ -15,7 +15,9 @@ Built by Om Patnaik in November 2026. [Mac beta v0.2.0-beta.2](https://github.co
 | Platform | Install |
 | --- | --- |
 | Mac app | On Apple silicon with macOS 13 or later, use Homebrew below or [download the free ZIP](https://github.com/OmTheLast/Session-Score/releases/download/v0.2.0-beta.2/Session-Score-macOS-arm64.zip) and move the extracted app to Applications. |
-| Browser dashboard | With Node.js 22 or later, run `npm run dev` in the Session Score checkout. Open the printed address and keep the terminal running. |
+| Browser dashboard | With Node.js 22 or later and Git, run `npx github:OmTheLast/Session-Score` to start the dashboard directly from GitHub. Open the printed address and keep the terminal running. |
+
+Pass `--agents` after the GitHub package name to follow Turbella. For the optional Apple silicon model, run `npx github:OmTheLast/Session-Score setup-jam` after installing [uv](https://docs.astral.sh/uv/).
 
 For Homebrew, add the project as a package source. The second command trusts only the Session Score cask. Skip that line if your version of Homebrew has no `trust` command.
 
