@@ -1,9 +1,45 @@
 {
   "name": "session-score",
   "version": "0.2.0-beta.2",
-  "private": true,
+  "description": "Turn local Codex and Turbella activity into music in your browser.",
   "license": "MIT",
   "type": "module",
+  "author": "Om Patnaik",
+  "homepage": "https://ompatnaik.com/projects/session-score/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OmTheLast/Session-Score.git"
+  },
+  "bin": {
+    "session-score": "bin/session-score.mjs"
+  },
+  "files": [
+    "bin/session-score.mjs",
+    "dashboard/app.js",
+    "dashboard/assets.mjs",
+    "dashboard/audio.js",
+    "dashboard/codex-feed.mjs",
+    "dashboard/dark-track.js",
+    "dashboard/effects.js",
+    "dashboard/index.html",
+    "dashboard/jam-moods.js",
+    "dashboard/jam-worker.mjs",
+    "dashboard/jam.js",
+    "dashboard/live-session.js",
+    "dashboard/model.js",
+    "dashboard/phrases.js",
+    "dashboard/server.mjs",
+    "dashboard/style.css",
+    "dashboard/turbella-feed.mjs",
+    "jam/setup.mjs",
+    "jam/composer.py",
+    "jam/worker.py",
+    "jam/SETUP.md"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "beta"
+  },
   "scripts": {
     "dev": "node dashboard/server.mjs",
     "dev:agents": "SESSION_SCORE_SOURCE=turbella node dashboard/server.mjs",
