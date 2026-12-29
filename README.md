@@ -14,14 +14,22 @@ Built by Om Patnaik in November 2026. [Mac beta v0.2.0-beta.2](https://github.co
 
 | Platform | Install |
 | --- | --- |
-| macOS, Apple silicon (tested) | [Download the free beta ZIP](https://github.com/OmTheLast/Session-Score/releases/download/v0.2.0-beta.2/Session-Score-macOS-arm64.zip) for macOS 13 or later. |
-| Browser dashboard | With Node.js 22 or later, run `npm run dev` from the same checkout and open the printed address. |
+| Mac app | On Apple silicon with macOS 13 or later, use Homebrew below or [download the free ZIP](https://github.com/OmTheLast/Session-Score/releases/download/v0.2.0-beta.2/Session-Score-macOS-arm64.zip) and move the extracted app to Applications. |
+| Browser dashboard | With Node.js 22 or later, run `npm run dev` in the Session Score checkout. Open the printed address and keep the terminal running. |
 
-Unzip the download. This beta is ad-hoc signed and Apple has not notarized it. If macOS blocks the first launch and you trust the GitHub download, open **System Settings → Privacy & Security → Open Anyway** and confirm. [Apple’s first-open instructions](https://support.apple.com/en-us/102445)
+For Homebrew, add the project as a package source. The second command trusts only the Session Score cask. Skip that line if your version of Homebrew has no `trust` command.
 
-Move the extracted **Session Score** app to Applications and open it. Turn on **Link all Codex** at the top of the window, then send a prompt in Codex. Bass starts when a session works. A read, edit or command adds a part on the next bar. You can close the terminal and keep listening.
+```sh
+brew tap omthelast/session-score https://github.com/OmTheLast/Session-Score.git
+brew trust --cask omthelast/session-score/session-score
+brew install --cask omthelast/session-score/session-score
+```
 
-The app saves its own settings. To bring over a browser preset, use **Export settings** in the dashboard, then **Import settings** in the app. The local build is ad-hoc signed. Apple has not notarized it for distribution.
+Open **Session Score**. Apple has not notarized this ad hoc signed beta. If macOS blocks the first launch and you trust the download, use **System Settings → Privacy & Security → Open Anyway**. [Apple’s first-open instructions](https://support.apple.com/en-us/102445)
+
+Turn on **Link all Codex** and send a prompt in Codex. Bass starts when a session works. A read, edit or command adds a part on the next bar.
+
+The app saves its own settings. To bring over a browser preset, use **Export settings** in the dashboard, then **Import settings** in the app.
 
 To explore the controls before installing, download the listener guide and open it in your browser. Its screenshots show a sample session. The website demo also uses fictional events; it cannot read your agents. [Download the listener guide](https://github.com/OmTheLast/Session-Score/raw/refs/heads/main/guide/index.html)
 
